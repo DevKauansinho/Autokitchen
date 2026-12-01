@@ -5,6 +5,16 @@ import {
 } from 'react-native';
 import { BleManager } from 'react-native-ble-plx';
 import { Buffer } from 'buffer';
+import * as Notifications from 'expo-notifications';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
 
 if (typeof global.Buffer === 'undefined') {
   global.Buffer = Buffer;
@@ -34,7 +44,6 @@ const bleManager = new BleManager();
 
 export default function App() {
   const [lightOn, setLightOn] = useState(false);
-  const [emergencyOn, setEmergencyOn] = useState(false);
   const [windowOpen, setWindowOpen] = useState(false);
 
   const [connectionStatus, setConnectionStatus] = useState('Offline');
@@ -53,6 +62,8 @@ export default function App() {
   const [busyDevices, setBusyDevices] = useState([]);
 
   const mountedRef = useRef(true);
+  const activeAlertRef = useRef('');
+  const lastNotificationAtRef = useRef(0);
   const connectedDeviceRef = useRef(null);
   const scanTimeout = useRef(null);
   const notificationSubscription = useRef(null);
@@ -66,6 +77,53 @@ export default function App() {
       value !== '' &&
       Number.isFinite(Number(value))
     );
+  }, []);
+
+  const emitSensorAlert = useCallback(async (temperatureAlert, gasAlert, temperature, gas) => {
+    const alertKey = [
+      temperatureAlert ? 'temperatura' : '',
+      gasAlert ? 'gas' : '',
+    ].filter(Boolean).join('+');
+
+    if (!alertKey) {
+      activeAlertRef.current = '';
+      return;
+    }
+
+    const alertChanged = activeAlertRef.current !== alertKey;
+    activeAlertRef.current = alertKey;
+    const now = Date.now();
+
+    const title = gasAlert
+      ? 'Possível vazamento de gás'
+      : 'Temperatura alta detectada';
+
+    const temperatureText = temperature === null || temperature === undefined ? '--' : String(temperature);
+    const gasText = gas === null || gas === undefined ? '--' : String(gas);
+
+    const body = gasAlert
+      ? `Nível de gás elevado (ADC: ${gasText}). Verifique a cozinha.`
+      : `Temperatura: ${temperatureText} °C. Verifique o ambiente.`;
+
+    if (alertChanged && mountedRef.current) {
+      Alert.alert(title, body);
+    }
+
+    if (now - lastNotificationAtRef.current < 60000) {
+      return;
+    }
+    lastNotificationAtRef.current = now;
+
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        sound: 'default',
+        priority: Notifications.AndroidNotificationPriority.MAX,
+        channelId: 'autokitchen-alertas',
+      },
+      trigger: null,
+    });
   }, []);
 
   const processSensorMessage = useCallback((message) => {
@@ -95,12 +153,19 @@ export default function App() {
           : previous.gas,
       }));
 
+      const temperatureValue = isValidNumber(temperature) ? Number(temperature) : null;
+      const gasValue = isValidNumber(gas) ? Number(gas) : null;
+      const temperatureAlert =
+        Number(data.temperature_alert) === 1 ||
+        (temperatureValue !== null && temperatureValue >= 40);
+      const gasAlert = Number(data.gas_alert) === 1;
+
+      emitSensorAlert(temperatureAlert, gasAlert, temperatureValue, gasValue).catch(error => {
+        console.log('Erro ao enviar alerta local:', error.message);
+      });
+
       if (data.luz !== undefined) {
         setLightOn(Number(data.luz) === 1);
-      }
-
-      if (data.alerta !== undefined) {
-        setEmergencyOn(Number(data.alerta) === 1);
       }
 
       if (data.janela !== undefined) {
@@ -112,7 +177,7 @@ export default function App() {
     } catch (error) {
       console.log('Mensagem BLE não reconhecida:', message);
     }
-  }, [isValidNumber]);
+  }, [emitSensorAlert, isValidNumber]);
 
   const receiveBluetoothData = useCallback((base64Value) => {
     try {
@@ -161,6 +226,40 @@ export default function App() {
       disconnectSubscription.current.remove();
       disconnectSubscription.current = null;
     }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function prepareNotifications() {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('autokitchen-alertas', {
+          name: 'Alertas da cozinha',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          sound: 'default',
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        });
+
+        if (Number(Platform.Version) >= 33) {
+          await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+          );
+        }
+      }
+
+      if (active) {
+        await Notifications.requestPermissionsAsync();
+      }
+    }
+
+    prepareNotifications().catch(error => {
+      console.log('Erro ao configurar notificações:', error.message);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -288,6 +387,10 @@ export default function App() {
 
           if (error) {
             bleManager.stopDeviceScan();
+            if (scanTimeout.current) {
+              clearTimeout(scanTimeout.current);
+              scanTimeout.current = null;
+            }
             setScanning(false);
             setConnectionStatus('Erro na busca');
 
@@ -483,9 +586,26 @@ export default function App() {
       await device.writeCharacteristicWithResponseForService(SERVICE_UUID, RX_UUID, encodedValue);
       return true;
     } catch (error) {
-      console.log('Erro ao enviar comando:', error.message);
-      setConnectionStatus('Falha no envio');
-      Alert.alert('Erro Bluetooth', 'Não foi possível enviar o comando ao ESP32.');
+      const errorMessage = error?.message || String(error);
+      console.log(`Erro ao enviar comando ${command}:`, errorMessage);
+
+      const stillConnected = await device.isConnected().catch(() => false);
+      if (!stillConnected) {
+        connectedDeviceRef.current = null;
+        setBleConnected(false);
+        setDeviceName('');
+        setConnectionStatus('Desconectado');
+        setSensorStatus('Sem conexão');
+        setLastUpdate(null);
+        messageBuffer.current = '';
+      } else {
+        setConnectionStatus('Falha no envio');
+      }
+
+      Alert.alert(
+        'Erro Bluetooth',
+        `Não foi possível enviar ${command} ao ESP32.\n${errorMessage}`
+      );
       return false;
     }
   }, [bleConnected]);
@@ -498,7 +618,6 @@ export default function App() {
       let command = '';
       if (id === 1) command = `LIGHT:${newValue ? 1 : 0}`;
       else if (id === 2) command = `WINDOW:${newValue ? 1 : 0}`;
-      else if (id === 3) command = `ALERT:${newValue ? 1 : 0}`;
 
       if (!command) return;
       const sent = await sendBluetoothCommand(command);
@@ -506,7 +625,6 @@ export default function App() {
       if (sent) {
         if (id === 1) setLightOn(newValue);
         if (id === 2) setWindowOpen(newValue);
-        if (id === 3) setEmergencyOn(newValue);
       }
     } finally {
       setBusyDevices(previous => previous.filter(deviceId => deviceId !== id));
@@ -605,7 +723,7 @@ export default function App() {
 
         <View style={styles.summary}>
           <View style={styles.summaryItem}>
-            <Text style={styles.summaryNumber}>03</Text>
+            <Text style={styles.summaryNumber}>02</Text>
             <Text style={styles.summaryLabel}>Controles</Text>
           </View>
           <View style={styles.summaryDivider} />
@@ -660,7 +778,7 @@ export default function App() {
               <Text style={styles.sectionTitle}>Dispositivos</Text>
               <Text style={styles.sectionDescription}>Gerenciamento dos equipamentos</Text>
             </View>
-            <View style={styles.sectionTag}><Text style={styles.sectionTagText}>01—03</Text></View>
+            <View style={styles.sectionTag}><Text style={styles.sectionTagText}>01—02</Text></View>
           </View>
 
           <ControlCard
@@ -687,31 +805,6 @@ export default function App() {
             activeColor={COLORS.green}
             loading={busyDevices.includes(2)}
           />
-
-          <View style={[styles.emergencyCard, emergencyOn && styles.emergencyCardActive]}>
-            <View style={styles.cardHeader}>
-              <View style={styles.emergencyIcon}><Text style={styles.emergencyIconText}>!</Text></View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.eyebrow}>CONTROLE 03</Text>
-                <Text style={styles.cardTitle}>Alerta de emergência</Text>
-                <Text style={styles.cardDescription}>Acionamento do aviso de emergência</Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              disabled={busyDevices.includes(3) || !bleConnected}
-              style={[
-                styles.emergencyButton,
-                emergencyOn && styles.emergencyButtonActive,
-                (!bleConnected || busyDevices.includes(3)) && styles.buttonDisabled,
-              ]}
-              onPress={() => updateDevice(3, !emergencyOn)}
-            >
-              <Text style={styles.emergencyButtonText}>
-                {!bleConnected ? 'CONECTE O ESP32' : busyDevices.includes(3) ? 'ENVIANDO...' : emergencyOn ? 'DESATIVAR ALERTA' : 'ACIONAR ALERTA'}
-              </Text>
-            </TouchableOpacity>
-          </View>
 
           {!bleConnected && (
             <Text style={styles.connectionHint}>Conecte o ESP32 para habilitar os controles.</Text>
@@ -849,14 +942,6 @@ const styles = StyleSheet.create({
   stateRow: { flexDirection: 'row', alignItems: 'center' },
   stateDot: { width: 7, height: 7, borderRadius: 4, marginRight: 8 },
   stateText: { fontSize: 12, fontWeight: '600' },
-  emergencyCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 17, borderWidth: 1, borderColor: '#273449' },
-  emergencyCardActive: { borderColor: COLORS.red },
-  emergencyIcon: { width: 47, height: 47, borderRadius: 10, backgroundColor: '#40201e', justifyContent: 'center', alignItems: 'center', marginRight: 13 },
-  emergencyIconText: { color: COLORS.red, fontSize: 28, fontWeight: '900' },
-  emergencyButton: { backgroundColor: COLORS.orange, minHeight: 45, borderRadius: 7, marginTop: 18, justifyContent: 'center', alignItems: 'center' },
-  emergencyButtonActive: { backgroundColor: '#991b1b' },
-  buttonDisabled: { opacity: 0.6 },
-  emergencyButtonText: { color: COLORS.white, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
   connectionHint: { color: COLORS.secondary, fontSize: 11, textAlign: 'center', marginTop: 12 },
   waitingBadge: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 7 },
   waitingText: { color: COLORS.secondary, fontSize: 10 },

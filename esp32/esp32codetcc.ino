@@ -3,6 +3,8 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <ESP32Servo.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
 
 // ===============================
 // CONFIGURACOES
@@ -24,6 +26,10 @@
 #define ADVERTISING_RESTART_MS 500
 #define PREFERRED_MTU 185
 
+#define TEMP_ALERT_C 40.0f
+#define GAS_ALERT_INCREMENT 700
+#define GAS_CALIBRATION_MS 30000
+
 #define LM35_MV_PER_CELSIUS 10.0f
 #define TEMP_FILTER_ALPHA 0.2f
 #define TEMP_MIN_VALID (-10.0f)
@@ -36,6 +42,16 @@
 BLEServer *bleServer = nullptr;
 BLECharacteristic *txCharacteristic = nullptr;
 BLECharacteristic *rxCharacteristic = nullptr;
+QueueHandle_t commandQueue = nullptr;
+
+enum DeviceCommand {
+  COMMAND_LIGHT_ON,
+  COMMAND_LIGHT_OFF,
+  COMMAND_ALERT_ON,
+  COMMAND_ALERT_OFF,
+  COMMAND_WINDOW_OPEN,
+  COMMAND_WINDOW_CLOSE
+};
 
 volatile bool deviceConnected = false;
 
@@ -44,6 +60,12 @@ bool alertState = false;
 
 float temperatureC = NAN;
 int gasValue = 0; // Variável que armazena a leitura do gás
+int gasBaseline = -1;
+int gasCalibrationSamples = 0;
+long gasCalibrationSum = 0;
+bool temperatureAlert = false;
+bool gasAlert = false;
+unsigned long calibrationStartedMs = 0;
 uint16_t negotiatedMtu = 23;
 
 Servo servoMotor;
@@ -76,6 +98,25 @@ void sampleSensors() {
 
   // 2. Leitura do Gás (MQ-5)
   gasValue = analogRead(GAS_PIN); 
+
+  if (gasBaseline < 0) {
+    if (calibrationStartedMs == 0) {
+      calibrationStartedMs = millis();
+    }
+
+    if (millis() - calibrationStartedMs < GAS_CALIBRATION_MS) {
+      gasCalibrationSum += gasValue;
+      gasCalibrationSamples++;
+    } else if (gasCalibrationSamples > 0) {
+      gasBaseline = gasCalibrationSum / gasCalibrationSamples;
+      Serial.print("Base do MQ-5 calibrada: ");
+      Serial.println(gasBaseline);
+    }
+  }
+
+  temperatureAlert = !isnan(temperatureC) && temperatureC >= TEMP_ALERT_C;
+  gasAlert = gasBaseline >= 0 && gasValue >= gasBaseline + GAS_ALERT_INCREMENT;
+  alertState = temperatureAlert || gasAlert;
 }
 
 // ===============================
@@ -103,11 +144,14 @@ void sendStatus() {
   int written = snprintf(
     jsonBuffer,
     sizeof(jsonBuffer),
-    "{\"luz\":%d,\"alerta\":%d,\"temperature\":%.1f,\"gas\":%d,\"janela\":%d}",
+    "{\"luz\":%d,\"alerta\":%d,\"temperature\":%.1f,\"temperature_alert\":%d,\"gas\":%d,\"gas_baseline\":%d,\"gas_alert\":%d,\"janela\":%d}",
     lightState ? 1 : 0,
     alertState ? 1 : 0,
     temperatureC,
-    gasValue, // Envia o valor do gás
+    temperatureAlert ? 1 : 0,
+    gasValue,
+    gasBaseline,
+    gasAlert ? 1 : 0,
     windowState ? 1 : 0
   );
 
@@ -163,38 +207,27 @@ class ServerCallbacks : public BLEServerCallbacks {
 
 class CommandCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic *characteristic) override {
-    String command = String(characteristic->getValue().c_str());
+    String command = characteristic->getValue().c_str();
     if (command.length() == 0) return;
     command.trim();
 
-    Serial.print("Comando recebido: ");
-    Serial.println(command);
+    DeviceCommand parsedCommand;
+    if (command == "LIGHT:1") parsedCommand = COMMAND_LIGHT_ON;
+    else if (command == "LIGHT:0") parsedCommand = COMMAND_LIGHT_OFF;
+    else if (command == "ALERT:1") parsedCommand = COMMAND_ALERT_ON;
+    else if (command == "ALERT:0") parsedCommand = COMMAND_ALERT_OFF;
+    else if (command == "WINDOW:1") parsedCommand = COMMAND_WINDOW_OPEN;
+    else if (command == "WINDOW:0") parsedCommand = COMMAND_WINDOW_CLOSE;
+    else {
+      Serial.print("Comando desconhecido: ");
+      Serial.println(command);
+      return;
+    }
 
-    if (command == "LIGHT:1") {
-      lightState = true;
-      digitalWrite(LIGHT_PIN, HIGH);
+    if (commandQueue == nullptr ||
+        xQueueSend(commandQueue, &parsedCommand, 0) != pdTRUE) {
+      Serial.println("Fila de comandos ocupada; comando descartado.");
     }
-    else if (command == "LIGHT:0") {
-      lightState = false;
-      digitalWrite(LIGHT_PIN, LOW);
-    }
-    else if (command == "ALERT:1") {
-      alertState = true;
-    }
-    else if (command == "ALERT:0") {
-      alertState = false;
-    }
-    else if (command == "WINDOW:1") {
-      windowState = true;
-      servoMotor.write(90);
-      Serial.println("Janela ABERTA");
-    }
-    else if (command == "WINDOW:0") {
-      windowState = false;
-      servoMotor.write(0);
-      Serial.println("Janela FECHADA");
-    }
-    
   }
 };
 
@@ -204,6 +237,10 @@ class CommandCallbacks : public BLECharacteristicCallbacks {
 
 void setup() {
   Serial.begin(115200);
+  commandQueue = xQueueCreate(4, sizeof(DeviceCommand));
+  if (commandQueue == nullptr) {
+    Serial.println("Falha ao criar fila de comandos BLE.");
+  }
 
   pinMode(LIGHT_PIN, OUTPUT);
   digitalWrite(LIGHT_PIN, LOW);
@@ -244,10 +281,42 @@ void setup() {
 void loop() {
   unsigned long now = millis();
 
+  DeviceCommand command;
+  while (commandQueue != nullptr &&
+         xQueueReceive(commandQueue, &command, 0) == pdTRUE) {
+    switch (command) {
+      case COMMAND_LIGHT_ON:
+        lightState = true;
+        digitalWrite(LIGHT_PIN, HIGH);
+        break;
+      case COMMAND_LIGHT_OFF:
+        lightState = false;
+        digitalWrite(LIGHT_PIN, LOW);
+        break;
+      case COMMAND_ALERT_ON:
+        alertState = true;
+        break;
+      case COMMAND_ALERT_OFF:
+        alertState = false;
+        break;
+      case COMMAND_WINDOW_OPEN:
+        windowState = true;
+        servoMotor.write(90);
+        Serial.println("Janela ABERTA");
+        break;
+      case COMMAND_WINDOW_CLOSE:
+        windowState = false;
+        servoMotor.write(0);
+        Serial.println("Janela FECHADA");
+        break;
+    }
+  }
+
   if (now - lastSampleMs >= TEMP_SAMPLE_INTERVAL_MS) {
     lastSampleMs = now;
-    sampleSensors(); // Lê temperatura e gás
+    sampleSensors();
   }
+
 
   if (advertisingPending && now - disconnectMs >= ADVERTISING_RESTART_MS) {
     advertisingPending = false;
