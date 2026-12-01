@@ -65,6 +65,7 @@ export default function App() {
   const activeAlertRef = useRef('');
   const lastNotificationAtRef = useRef(0);
   const connectedDeviceRef = useRef(null);
+  const rxWriteWithoutResponseRef = useRef(false);
   const scanTimeout = useRef(null);
   const notificationSubscription = useRef(null);
   const disconnectSubscription = useRef(null);
@@ -298,6 +299,7 @@ export default function App() {
 
       const device = connectedDeviceRef.current;
       connectedDeviceRef.current = null;
+      rxWriteWithoutResponseRef.current = false;
 
       if (device) {
         device.cancelConnection().catch(() => {});
@@ -485,13 +487,15 @@ export default function App() {
           (characteristic.isNotifiable || characteristic.isIndicatable)
       );
 
-      const rxExists = characteristics.some(
-        characteristic => characteristic.uuid.toLowerCase() === RX_UUID &&
-          (characteristic.isWritableWithResponse || characteristic.isWritableWithoutResponse)
+      const rxCharacteristic = characteristics.find(
+        characteristic => characteristic.uuid.toLowerCase() === RX_UUID
       );
+      const rxExists = rxCharacteristic &&
+        (rxCharacteristic.isWritableWithResponse || rxCharacteristic.isWritableWithoutResponse);
 
       if (!txExists) throw new Error('Característica de leitura TX não encontrada.');
       if (!rxExists) throw new Error('Característica de escrita RX não encontrada.');
+      rxWriteWithoutResponseRef.current = rxCharacteristic.isWritableWithoutResponse;
 
       setBleConnected(true);
       setDeviceName(connectedDevice.name || connectedDevice.localName || DEVICE_NAME);
@@ -516,6 +520,7 @@ export default function App() {
       disconnectSubscription.current = connectedDevice.onDisconnected(error => {
         if (!mountedRef.current) return;
         connectedDeviceRef.current = null;
+        rxWriteWithoutResponseRef.current = false;
         removeBleSubscriptions();
 
         setBleConnected(false);
@@ -530,6 +535,7 @@ export default function App() {
         await connectedDevice.cancelConnection().catch(() => {});
       }
       connectedDeviceRef.current = null;
+      rxWriteWithoutResponseRef.current = false;
       removeBleSubscriptions();
       setBleConnected(false);
       setConnectionStatus('Falha na conexão');
@@ -583,15 +589,30 @@ export default function App() {
 
     try {
       const encodedValue = Buffer.from(command + '\n', 'utf8').toString('base64');
-      await device.writeCharacteristicWithResponseForService(SERVICE_UUID, RX_UUID, encodedValue);
+      try {
+        await device.writeCharacteristicWithResponseForService(SERVICE_UUID, RX_UUID, encodedValue);
+      } catch (writeError) {
+        const stillConnected = await device.isConnected().catch(() => false);
+        if (!stillConnected || !rxWriteWithoutResponseRef.current) {
+          throw writeError;
+        }
+
+        console.log(`Tentando enviar ${command} sem resposta BLE após falha com resposta.`);
+        await device.writeCharacteristicWithoutResponseForService(SERVICE_UUID, RX_UUID, encodedValue);
+      }
       return true;
     } catch (error) {
-      const errorMessage = error?.message || String(error);
+      const errorMessage = [
+        error?.message || String(error),
+        error?.errorCode ? `Código BLE: ${error.errorCode}` : null,
+        error?.androidErrorCode != null ? `Android GATT: ${error.androidErrorCode}` : null,
+      ].filter(Boolean).join('\n');
       console.log(`Erro ao enviar comando ${command}:`, errorMessage);
 
       const stillConnected = await device.isConnected().catch(() => false);
       if (!stillConnected) {
         connectedDeviceRef.current = null;
+        rxWriteWithoutResponseRef.current = false;
         setBleConnected(false);
         setDeviceName('');
         setConnectionStatus('Desconectado');

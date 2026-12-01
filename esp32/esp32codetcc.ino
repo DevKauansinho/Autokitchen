@@ -1,7 +1,5 @@
 #include <Arduino.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
+#include <BLE.h>
 #include <ESP32Servo.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
@@ -34,14 +32,18 @@
 #define TEMP_FILTER_ALPHA 0.2f
 #define TEMP_MIN_VALID (-10.0f)
 #define TEMP_MAX_VALID 150.0f
+#define WINDOW_OPEN_ANGLE 90
+#define WINDOW_CLOSED_ANGLE 10
 
 // ===============================
 // VARIAVEIS
 // ===============================
 
-BLEServer *bleServer = nullptr;
-BLECharacteristic *txCharacteristic = nullptr;
-BLECharacteristic *rxCharacteristic = nullptr;
+BLEServer bleServer;
+BLEService bleService;
+BLECharacteristic txCharacteristic;
+BLECharacteristic rxCharacteristic;
+BLEAdvertising advertising;
 QueueHandle_t commandQueue = nullptr;
 
 enum DeviceCommand {
@@ -66,7 +68,7 @@ long gasCalibrationSum = 0;
 bool temperatureAlert = false;
 bool gasAlert = false;
 unsigned long calibrationStartedMs = 0;
-uint16_t negotiatedMtu = 23;
+volatile uint16_t negotiatedMtu = 23;
 
 Servo servoMotor;
 int servoAngle = 0;
@@ -128,7 +130,7 @@ uint16_t maxNotificationPayload() {
 }
 
 void sendStatus() {
-  if (!deviceConnected || txCharacteristic == nullptr || bleServer == nullptr) {
+  if (!deviceConnected || !txCharacteristic || !bleServer) {
     return;
   }
 
@@ -136,7 +138,13 @@ void sendStatus() {
     return;
   }
 
-  uint16_t mtu = bleServer->getPeerMTU(bleServer->getConnId());
+  uint16_t mtu = 0;
+  for (const BLEConnInfo &connection : bleServer.getConnections()) {
+    uint16_t peerMtu = connection.getMTU();
+    if (peerMtu >= 23 && (mtu == 0 || peerMtu < mtu)) {
+      mtu = peerMtu;
+    }
+  }
   if (mtu >= 23) {
     negotiatedMtu = mtu;
   }
@@ -171,8 +179,11 @@ void sendStatus() {
       chunkLength = payloadLimit;
     }
 
-    txCharacteristic->setValue((uint8_t *)(jsonBuffer + offset), chunkLength);
-    txCharacteristic->notify();
+    txCharacteristic.setValue((const uint8_t *)(jsonBuffer + offset), chunkLength);
+    if (!txCharacteristic.notify()) {
+      Serial.println("Falha ao enviar notificacao BLE.");
+      return;
+    }
     offset += chunkLength;
   }
 
@@ -181,33 +192,94 @@ void sendStatus() {
 }
 
 // ===============================
-// CALLBACKS DO SERVIDOR BLE
-// ===============================
-
-class ServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer *server) override {
-    deviceConnected = true;
-    advertisingPending = false;
-    Serial.println("Aplicativo conectado!");
-    uint16_t mtu = server->getPeerMTU(server->getConnId());
-    if (mtu >= 23) negotiatedMtu = mtu;
-  }
-
-  void onDisconnect(BLEServer *server) override {
-    deviceConnected = false;
-    disconnectMs = millis();
-    advertisingPending = true;
-    Serial.println("Aplicativo desconectado!");
-  }
-};
-
-// ===============================
 // RECEBIMENTO DE COMANDOS
 // ===============================
 
-class CommandCallbacks : public BLECharacteristicCallbacks {
-  void onWrite(BLECharacteristic *characteristic) override {
-    String command = characteristic->getValue().c_str();
+void setup() {
+  Serial.begin(115200);
+  commandQueue = xQueueCreate(4, sizeof(DeviceCommand));
+  if (commandQueue == nullptr) {
+    Serial.println("Falha ao criar fila de comandos BLE.");
+  }
+
+  pinMode(LIGHT_PIN, OUTPUT);
+  digitalWrite(LIGHT_PIN, LOW);
+
+  servoMotor.attach(SERVO_PIN, 500, 2400);
+  servoMotor.write(WINDOW_CLOSED_ANGLE);
+
+  analogReadResolution(12);
+  analogSetPinAttenuation(LM35_PIN, ADC_11db);
+  analogSetPinAttenuation(GAS_PIN, ADC_11db); // Atenuação para o MQ-5
+
+  Serial.println("\nIniciando AutoKitchen...");
+
+  BTStatus bleStatus = BLE.begin(DEVICE_NAME);
+  if (!bleStatus) {
+    Serial.print("Falha ao iniciar BLE: ");
+    Serial.println(bleStatus.toString());
+    return;
+  }
+
+  bleStatus = BLE.setMTU(PREFERRED_MTU);
+  if (!bleStatus) {
+    Serial.print("Falha ao configurar MTU BLE: ");
+    Serial.println(bleStatus.toString());
+  }
+
+  bleServer = BLE.createServer();
+  if (!bleServer) {
+    Serial.println("Falha ao criar servidor BLE.");
+    BLE.end();
+    return;
+  }
+
+  bleService = bleServer.createService(SERVICE_UUID);
+  if (!bleService) {
+    Serial.println("Falha ao criar servico BLE.");
+    BLE.end();
+    return;
+  }
+
+  txCharacteristic = bleService.createCharacteristic(
+    TX_UUID,
+    BLEProperty::Notify,
+    BLEPermission::None
+  );
+  rxCharacteristic = bleService.createCharacteristic(
+    RX_UUID,
+    BLEProperty::Write | BLEProperty::WriteNR,
+    BLEPermission::WriteOpen
+  );
+  if (!txCharacteristic || !rxCharacteristic) {
+    Serial.println("Falha ao criar caracteristicas BLE.");
+    BLE.end();
+    return;
+  }
+
+  bleServer.onConnect([](BLEServer &, const BLEConnInfo &connection) {
+    deviceConnected = true;
+    advertisingPending = false;
+    uint16_t mtu = connection.getMTU();
+    if (mtu >= 23) negotiatedMtu = mtu;
+    Serial.println("Aplicativo conectado!");
+  });
+  bleServer.onMtuChanged([](BLEServer &, const BLEConnInfo &, uint16_t mtu) {
+    if (mtu >= 23) negotiatedMtu = mtu;
+  });
+  bleServer.onDisconnect([](BLEServer &server, const BLEConnInfo &, uint8_t) {
+    deviceConnected = server.getConnectedCount() > 0;
+    if (!deviceConnected) {
+      negotiatedMtu = 23;
+      disconnectMs = millis();
+      advertisingPending = true;
+    }
+    Serial.println("Aplicativo desconectado!");
+  });
+  bleServer.advertiseOnDisconnect(false);
+
+  rxCharacteristic.onWrite([](BLECharacteristic &characteristic, const BLEConnInfo &) {
+    String command = characteristic.getStringValue();
     if (command.length() == 0) return;
     command.trim();
 
@@ -228,49 +300,27 @@ class CommandCallbacks : public BLECharacteristicCallbacks {
         xQueueSend(commandQueue, &parsedCommand, 0) != pdTRUE) {
       Serial.println("Fila de comandos ocupada; comando descartado.");
     }
-  }
-};
+  });
 
-// ===============================
-// SETUP E LOOP
-// ===============================
-
-void setup() {
-  Serial.begin(115200);
-  commandQueue = xQueueCreate(4, sizeof(DeviceCommand));
-  if (commandQueue == nullptr) {
-    Serial.println("Falha ao criar fila de comandos BLE.");
+  bleStatus = bleServer.start();
+  if (!bleStatus) {
+    Serial.print("Falha ao iniciar servidor BLE: ");
+    Serial.println(bleStatus.toString());
+    BLE.end();
+    return;
   }
 
-  pinMode(LIGHT_PIN, OUTPUT);
-  digitalWrite(LIGHT_PIN, LOW);
-
-  servoMotor.attach(SERVO_PIN, 500, 2400);
-  servoMotor.write(0);
-
-  analogReadResolution(12);
-  analogSetPinAttenuation(LM35_PIN, ADC_11db);
-  analogSetPinAttenuation(GAS_PIN, ADC_11db); // Atenuação para o MQ-5
-
-  Serial.println("\nIniciando AutoKitchen...");
-  
-  BLEDevice::init(DEVICE_NAME);
-  BLEDevice::setMTU(PREFERRED_MTU);
-  bleServer = BLEDevice::createServer();
-  bleServer->setCallbacks(new ServerCallbacks());
-
-  BLEService *service = bleServer->createService(SERVICE_UUID);
-
-  txCharacteristic = service->createCharacteristic(TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
-  rxCharacteristic = service->createCharacteristic(RX_UUID, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
-  
-  rxCharacteristic->setCallbacks(new CommandCallbacks());
-  service->start();
-
-  BLEAdvertising *advertising = BLEDevice::getAdvertising();
-  advertising->addServiceUUID(SERVICE_UUID);
-  advertising->setScanResponse(true);
-  BLEDevice::startAdvertising();
+  advertising = bleServer.getAdvertising();
+  advertising.addServiceUUID(SERVICE_UUID);
+  advertising.setName(DEVICE_NAME);
+  advertising.setScanResponse(true);
+  bleStatus = advertising.start();
+  if (!bleStatus) {
+    Serial.print("Falha ao iniciar anuncio BLE: ");
+    Serial.println(bleStatus.toString());
+    BLE.end();
+    return;
+  }
 
   sampleSensors();
 
@@ -301,12 +351,12 @@ void loop() {
         break;
       case COMMAND_WINDOW_OPEN:
         windowState = true;
-        servoMotor.write(90);
+        servoMotor.write(WINDOW_OPEN_ANGLE);
         Serial.println("Janela ABERTA");
         break;
       case COMMAND_WINDOW_CLOSE:
         windowState = false;
-        servoMotor.write(0);
+        servoMotor.write(WINDOW_CLOSED_ANGLE);
         Serial.println("Janela FECHADA");
         break;
     }
@@ -319,9 +369,15 @@ void loop() {
 
 
   if (advertisingPending && now - disconnectMs >= ADVERTISING_RESTART_MS) {
-    advertisingPending = false;
-    BLEDevice::startAdvertising();
-    Serial.println("Bluetooth aguardando conexao...");
+    BTStatus status = advertising.start();
+    if (status) {
+      advertisingPending = false;
+      Serial.println("Bluetooth aguardando conexao...");
+    } else {
+      disconnectMs = now;
+      Serial.print("Falha ao reiniciar anuncio BLE: ");
+      Serial.println(status.toString());
+    }
   }
 
   if (deviceConnected && now - lastStatusMs >= STATUS_INTERVAL_MS) {
