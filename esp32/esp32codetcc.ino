@@ -26,6 +26,9 @@
 
 #define TEMP_ALERT_C 40.0f
 #define GAS_ALERT_INCREMENT 700
+#define GAS_ALERT_HYSTERESIS 150
+#define GAS_ALERT_CONFIRM_MS 1500
+#define GAS_ALERT_CLEAR_MS 1500
 #define GAS_CALIBRATION_MS 30000
 
 #define LM35_MV_PER_CELSIUS 10.0f
@@ -68,6 +71,8 @@ long gasCalibrationSum = 0;
 bool temperatureAlert = false;
 bool gasAlert = false;
 unsigned long calibrationStartedMs = 0;
+unsigned long gasAboveThresholdSinceMs = 0;
+unsigned long gasBelowClearThresholdSinceMs = 0;
 volatile uint16_t negotiatedMtu = 23;
 
 Servo servoMotor;
@@ -117,7 +122,39 @@ void sampleSensors() {
   }
 
   temperatureAlert = !isnan(temperatureC) && temperatureC >= TEMP_ALERT_C;
-  gasAlert = gasBaseline >= 0 && gasValue >= gasBaseline + GAS_ALERT_INCREMENT;
+  unsigned long now = millis();
+  int gasAlertThreshold = gasBaseline + GAS_ALERT_INCREMENT;
+  bool gasAboveThreshold =
+    gasBaseline >= 0 && gasValue >= gasAlertThreshold;
+  bool gasBelowClearThreshold =
+    gasBaseline >= 0 &&
+    gasValue <= gasAlertThreshold - GAS_ALERT_HYSTERESIS;
+
+  if (!gasAlert) {
+    gasBelowClearThresholdSinceMs = 0;
+    if (gasAboveThreshold) {
+      if (gasAboveThresholdSinceMs == 0) {
+        gasAboveThresholdSinceMs = now;
+      } else if (now - gasAboveThresholdSinceMs >= GAS_ALERT_CONFIRM_MS) {
+        gasAlert = true;
+      }
+    } else {
+      gasAboveThresholdSinceMs = 0;
+    }
+  } else {
+    gasAboveThresholdSinceMs = 0;
+    if (gasBelowClearThreshold) {
+      if (gasBelowClearThresholdSinceMs == 0) {
+        gasBelowClearThresholdSinceMs = now;
+      } else if (now - gasBelowClearThresholdSinceMs >= GAS_ALERT_CLEAR_MS) {
+        gasAlert = false;
+        gasBelowClearThresholdSinceMs = 0;
+      }
+    } else {
+      gasBelowClearThresholdSinceMs = 0;
+    }
+  }
+
   alertState = temperatureAlert || gasAlert;
 }
 
