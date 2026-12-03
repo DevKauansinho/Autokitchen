@@ -817,8 +817,8 @@ export default function App() {
           <ControlCard
             number="02"
             icon="⛩"
-            title="Janela"
-            description="Abre e fecha a janela (servo 90°)"
+            title="Válvula de gás"
+            description="Abre e fecha a válvula de gás (servo 90°)"
             value={windowOpen}
             onChange={value => updateDevice(2, value)}
             activeLabel="Aberta"

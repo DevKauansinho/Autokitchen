@@ -36,7 +36,7 @@
 #define TEMP_MIN_VALID (-10.0f)
 #define TEMP_MAX_VALID 150.0f
 #define WINDOW_OPEN_ANGLE 90
-#define WINDOW_CLOSED_ANGLE 10
+#define WINDOW_CLOSED_ANGLE 0
 
 // ===============================
 // VARIAVEIS
@@ -115,9 +115,17 @@ void sampleSensors() {
       gasCalibrationSum += gasValue;
       gasCalibrationSamples++;
     } else if (gasCalibrationSamples > 0) {
-      gasBaseline = gasCalibrationSum / gasCalibrationSamples;
-      Serial.print("Base do MQ-5 calibrada: ");
-      Serial.println(gasBaseline);
+      int measuredBaseline = gasCalibrationSum / gasCalibrationSamples;
+      if (measuredBaseline > 0) {
+        gasBaseline = measuredBaseline;
+        Serial.print("Base do MQ-5 calibrada: ");
+        Serial.println(gasBaseline);
+      } else {
+        gasCalibrationSum = 0;
+        gasCalibrationSamples = 0;
+        calibrationStartedMs = millis();
+        Serial.println("Leitura do MQ-5 zerada; aguardando leitura valida para calibrar.");
+      }
     }
   }
 
@@ -125,9 +133,9 @@ void sampleSensors() {
   unsigned long now = millis();
   int gasAlertThreshold = gasBaseline + GAS_ALERT_INCREMENT;
   bool gasAboveThreshold =
-    gasBaseline >= 0 && gasValue >= gasAlertThreshold;
+    gasBaseline > 0 && gasValue >= gasAlertThreshold;
   bool gasBelowClearThreshold =
-    gasBaseline >= 0 &&
+    gasBaseline > 0 &&
     gasValue <= gasAlertThreshold - GAS_ALERT_HYSTERESIS;
 
   if (!gasAlert) {
