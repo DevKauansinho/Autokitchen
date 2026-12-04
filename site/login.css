@@ -1,0 +1,209 @@
+/* ============================================
+   AUTOKITCHEN - LOGIN (login.html)
+   Mesmo estilo do apk.html
+   ============================================ */
+
+.login-page {
+  min-height: 100vh;
+  padding: 40px 20px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(249, 115, 22, 0.12) 0%, transparent 70%),
+    var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.login-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.03;
+  pointer-events: none;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 1;
+}
+
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 36px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.auth-logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.auth-logo img {
+  width: 100px;
+  opacity: 1;
+  transform: none;
+  transition: transform var(--transition);
+}
+
+.auth-logo a:hover img { transform: scale(1.05); }
+
+/* Tabs */
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 32px;
+  padding: 5px;
+  background: var(--bg-alt);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.auth-tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all var(--transition);
+  font-family: inherit;
+}
+
+.auth-tab:hover { color: var(--text); }
+
+.auth-tab.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+}
+
+/* Form */
+.auth-form h1 {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.auth-subtitle {
+  text-align: center;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  font-size: 14px;
+}
+
+.auth-form label {
+  display: block;
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-alt);
+  color: var(--text);
+  outline: none;
+  font-size: 15px;
+  font-family: inherit;
+  transition: all var(--transition);
+}
+
+.auth-form input::placeholder { color: var(--text-dim); }
+
+.auth-form input:focus {
+  border-color: var(--primary);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.password-field { position: relative; }
+.password-field input { padding-right: 80px; }
+
+.show-password {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: all var(--transition);
+  font-family: inherit;
+}
+
+.show-password:hover { background: var(--primary-soft); }
+
+.auth-button {
+  width: 100%;
+  margin-top: 28px;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  transition: all var(--transition);
+  box-shadow: 0 4px 16px rgba(249, 115, 22, 0.3);
+  font-family: inherit;
+}
+
+.auth-button:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(249, 115, 22, 0.4);
+}
+
+.auth-message {
+  min-height: 20px;
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.back-home {
+  display: block;
+  margin-top: 28px;
+  color: var(--text-muted);
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+  transition: color var(--transition);
+}
+
+.back-home:hover { color: var(--primary); }
+
+.hidden { display: none; }
+
+/* ---------- RESPONSIVO ---------- */
+@media (max-width: 500px) {
+  .login-page { padding: 20px 15px; }
+  .auth-card { padding: 32px 24px; }
+  .auth-form h1 { font-size: 22px; }
+}

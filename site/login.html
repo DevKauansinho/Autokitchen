@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>AutoKitchen — Entrar ou criar conta</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0a0a0a;
+      --surface: #16181f;
+      --surface-alt: #0f1117;
+      --border: #2a2d36;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --orange: #f97316;
+      --orange-hover: #ea580c;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--background);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--background);
+      line-height: 1.5;
+    }
+
+    a { color: var(--orange); }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: 3px;
+    }
+
+    .login-page {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 32px 16px;
+    }
+
+    .auth-container { width: min(100%, 440px); }
+
+    .auth-card {
+      padding: clamp(24px, 6vw, 38px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+
+    .auth-logo { margin-bottom: 26px; text-align: center; }
+    .auth-logo a { display: inline-flex; }
+    .auth-logo img {
+      display: block;
+      width: auto;
+      max-width: 190px;
+      max-height: 64px;
+      object-fit: contain;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 28px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+    }
+
+    .auth-tab {
+      min-height: 40px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--orange);
+      color: #fff;
+    }
+
+    .auth-form h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 5vw, 1.8rem);
+      line-height: 1.25;
+      letter-spacing: -.025em;
+    }
+
+    .auth-subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .auth-form label {
+      display: block;
+      margin: 16px 0 6px;
+      color: var(--text);
+      font-size: .9rem;
+      font-weight: 600;
+    }
+
+    .auth-form input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .auth-form input::placeholder { color: #748093; }
+    .auth-form input:focus { border-color: var(--orange); outline: none; }
+
+    .password-field { position: relative; }
+    .password-field input { padding-right: 88px; }
+
+    .show-password {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      padding: 5px 7px;
+      transform: translateY(-50%);
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--orange);
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .show-password:hover { color: var(--orange-hover); }
+
+    .auth-button {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 24px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--orange);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .auth-button:hover { background: var(--orange-hover); }
+
+    .auth-message {
+      min-height: 1.5em;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .auth-form.hidden,
+    .hidden { display: none !important; }
+
+    .back-home {
+      display: inline-block;
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: .9rem;
+      text-decoration: none;
+    }
+
+    .back-home:hover { color: var(--orange); }
+
+    @media (max-width: 420px) {
+      .login-page { padding: 18px 12px; }
+      .auth-card { padding: 22px 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-page">
+    <div class="auth-container">
+      <section class="auth-card" aria-label="Acesso ao AutoKitchen">
+        <div class="auth-logo">
+          <a href="index2.html" aria-label="Voltar à página inicial do AutoKitchen">
+            <img src="img/logo.png" alt="AutoKitchen">
+          </a>
+        </div>
+
+        <div class="auth-tabs" role="group" aria-label="Escolha entre entrar e cadastrar">
+          <button id="loginTab" class="auth-tab active" type="button">Entrar</button>
+          <button id="registerTab" class="auth-tab" type="button">Cadastrar</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <input type="hidden" name="acao" value="login">
+          <h1>Bem-vindo de volta</h1>
+          <p class="auth-subtitle">Entre na sua conta AutoKitchen.</p>
+
+          <label for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" name="email" placeholder="voce@exemplo.com" autocomplete="username" required>
+
+          <label for="loginPassword">Senha</label>
+          <div class="password-field">
+            <input type="password" id="loginPassword" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+            <button type="button" class="show-password" data-target="loginPassword">Mostrar</button>
+          </div>
+
+          <button type="submit" class="auth-button">Entrar</button>
+          <p id="loginMessage" class="auth-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden">
+          <input type="hidden" name="acao" value="cadastro">
+          <h1>Crie sua conta</h1>
+          <p class="auth-subtitle">Preencha seus dados para se cadastrar.</p>
+
+          <label for="registerName">Nome</label>
+          <input type="text" id="registerName" name="nome" placeholder="Seu nome" autocomplete="name" required>
+
+          <label for="registerEmail">E-mail</label>
+          <input type="email" id="registerEmail" name="email" placeholder="voce@exemplo.com" autocomplete="email" required>
+
+          <label for="registerPhone">Telefone</label>
+          <input type="tel" id="registerPhone" name="telefone" placeholder="(00) 00000-0000" autocomplete="tel" required>
+
+          <label for="registerAddress">Endereço</label>
+          <input type="text" id="registerAddress" name="endereco" placeholder="Rua, número e bairro" autocomplete="street-address" required>
+
+          <label for="registerPassword">Senha</label>
+          <div class="password-field">
+            <input type="password" id="registerPassword" name="senha" placeholder="Crie uma senha" autocomplete="new-password" required>
+            <button type="button" class="show-password" data-target="registerPassword">Mostrar</button>
+          </div>
+
+          <label for="registerConfirm">Confirmar senha</label>
+          <div class="password-field">
+            <input type="password" id="registerConfirm" name="confirmar" placeholder="Digite a senha novamente" autocomplete="new-password" required>
+            <button type="button" class="show-password" data-target="registerConfirm">Mostrar</button>
+          </div>
+
+          <button type="submit" class="auth-button">Cadastrar</button>
+          <p id="registerMessage" class="auth-message" role="status" aria-live="polite"></p>
+        </form>
+
+        <a href="index2.html" class="back-home">← Voltar para o site</a>
+      </section>
+    </div>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>

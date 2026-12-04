@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111315">
+  <meta name="description" content="Conheça o AutoKitchen, um projeto de automação pensado para tornar a rotina na cozinha mais segura e prática para pessoas idosas.">
+  <title>AutoKitchen | Segurança e autonomia na cozinha</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --background: #111315;
+      --surface: #191d20;
+      --surface-soft: #1e2326;
+      --line: #303538;
+      --text: #e8e5e1;
+      --muted: #b0aaa3;
+      --muted-dark: #85817b;
+      --accent: #c8753f;
+      --accent-light: #df986b;
+      --accent-soft: rgba(200, 117, 63, .10);
+      --content-width: 1160px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 100px;
+    }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    a:focus-visible {
+      outline: 3px solid rgba(223, 152, 107, .75);
+      outline-offset: 4px;
+      border-radius: 5px;
+    }
+
+    .container {
+      width: min(var(--content-width), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid var(--line);
+      background: rgba(17, 19, 21, .96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .header-inner {
+      min-height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      padding-block: 12px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .logo-img {
+      width: auto;
+      max-width: 150px;
+      max-height: 52px;
+      object-fit: contain;
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+
+    .site-nav a {
+      padding: 9px 11px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-size: .88rem;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color .18s ease, background-color .18s ease, border-color .18s ease;
+    }
+
+    .site-nav a:hover {
+      background: var(--accent-soft);
+      color: var(--accent-light);
+    }
+
+    .site-nav .nav-action {
+      margin-left: 3px;
+      border: 1px solid #76513b;
+      color: var(--accent-light);
+    }
+
+    .site-nav .nav-action:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .site-nav .nav-primary {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #191411;
+      font-weight: 700;
+    }
+
+    .site-nav .nav-primary:hover {
+      border-color: var(--accent-light);
+      background: var(--accent-light);
+      color: #191411;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 620px;
+      display: flex;
+      align-items: center;
+      padding: 90px 0;
+      overflow: hidden;
+      background:
+        linear-gradient(90deg, rgba(12, 14, 15, .94) 0%, rgba(12, 14, 15, .78) 48%, rgba(12, 14, 15, .48) 100%),
+        linear-gradient(0deg, rgba(12, 14, 15, .52), rgba(12, 14, 15, .12)),
+        url("img/velhinhos.jpg") center / cover no-repeat;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-content {
+      width: min(var(--content-width), calc(100% - 48px));
+      margin-inline: auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 18px;
+      color: var(--accent-light);
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      max-width: 700px;
+      margin: 0 0 22px;
+      color: #f4f1ed;
+      font-size: clamp(2.45rem, 6vw, 4.35rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -.055em;
+    }
+
+    .hero h1 span {
+      color: var(--accent-light);
+    }
+
+    .hero p {
+      max-width: 640px;
+      margin: 0;
+      color: #d0cbc4;
+      font-size: clamp(1rem, 2vw, 1.16rem);
+      line-height: 1.8;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 19px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: .92rem;
+      font-weight: 650;
+      text-decoration: none;
+      transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    .button-primary {
+      background: var(--accent);
+      color: #191411;
+    }
+
+    .button-primary:hover {
+      background: var(--accent-light);
+    }
+
+    .button-secondary {
+      border-color: rgba(232, 229, 225, .38);
+      background: rgba(17, 19, 21, .24);
+      color: #f0ece7;
+    }
+
+    .button-secondary:hover {
+      border-color: var(--accent-light);
+      background: var(--accent-soft);
+      color: var(--accent-light);
+    }
+
+    .section {
+      padding: 88px 0;
+    }
+
+    .section-heading {
+      max-width: 720px;
+      margin: 0 auto 42px;
+      text-align: center;
+    }
+
+    .section-kicker {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--accent-light);
+      font-size: .76rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .section-heading h2 {
+      margin: 0 0 14px;
+      color: #f0ece7;
+      font-size: clamp(1.85rem, 4vw, 2.65rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -.035em;
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .about-section {
+      position: relative;
+      background:
+        linear-gradient(rgba(15, 17, 18, .92), rgba(15, 17, 18, .96)),
+        url("img/cozinha.jpg") center / cover no-repeat;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .about-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, .72fr);
+      gap: 58px;
+      align-items: center;
+    }
+
+    .about-copy .section-kicker {
+      text-align: left;
+    }
+
+    .about-copy h2 {
+      max-width: 570px;
+      margin: 0 0 20px;
+      color: #f0ece7;
+      font-size: clamp(1.9rem, 4vw, 2.65rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -.04em;
+    }
+
+    .about-copy p {
+      margin: 0 0 14px;
+      color: #c2bcb5;
+      line-height: 1.85;
+    }
+
+    .about-copy p:last-child {
+      margin-bottom: 0;
+    }
+
+    .about-panel {
+      padding: 30px;
+      border: 1px solid rgba(223, 152, 107, .25);
+      border-radius: 10px;
+      background: rgba(25, 29, 32, .82);
+    }
+
+    .about-panel h3 {
+      margin: 0 0 12px;
+      color: #eadfd5;
+      font-size: 1.1rem;
+      font-weight: 650;
+    }
+
+    .about-panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.8;
+    }
+
+    .features-section {
+      background: var(--background);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      min-height: 220px;
+      padding: 27px 26px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #76513b;
+      background: var(--surface-soft);
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      color: var(--accent-light);
+      font-size: 1.08rem;
+      font-weight: 650;
+      line-height: 1.4;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .94rem;
+      line-height: 1.8;
+    }
+
+    .contact-section {
+      padding: 74px 0;
+      border-top: 1px solid var(--line);
+      background: #171a1c;
+    }
+
+    .contact-inner {
+      max-width: 760px;
+      margin-inline: auto;
+      text-align: center;
+    }
+
+    .contact-inner h2 {
+      margin: 0 0 13px;
+      color: #f0ece7;
+      font-size: clamp(1.8rem, 4vw, 2.35rem);
+      letter-spacing: -.035em;
+    }
+
+    .contact-inner p {
+      max-width: 620px;
+      margin: 0 auto;
+      color: var(--muted);
+    }
+
+    .contact-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 25px;
+    }
+
+    .site-footer {
+      padding: 25px 20px;
+      border-top: 1px solid #292e31;
+      background: #0e1012;
+      text-align: center;
+    }
+
+    .site-footer p {
+      margin: 0;
+      color: var(--muted-dark);
+      font-size: .86rem;
+    }
+
+    .site-footer a {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--accent-light);
+      font-size: .86rem;
+      text-decoration: none;
+      transition: color .18s ease;
+    }
+
+    .site-footer a:hover {
+      color: #f0ece7;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 980px) {
+      .header-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding-block: 13px;
+      }
+
+      .site-nav {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .about-layout {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .about-panel {
+        max-width: 650px;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container,
+      .hero-content {
+        width: min(100% - 32px, var(--content-width));
+      }
+
+      .header-inner {
+        gap: 12px;
+      }
+
+      .logo-img {
+        max-height: 44px;
+      }
+
+      .site-nav {
+        flex-wrap: nowrap;
+        gap: 5px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+
+      .site-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .site-nav a {
+        padding: 8px 10px;
+        font-size: .82rem;
+      }
+
+      .site-nav .nav-action,
+      .site-nav .nav-primary {
+        margin-left: 0;
+      }
+
+      .hero {
+        min-height: 570px;
+        padding: 72px 0;
+        background-position: 58% center;
+      }
+
+      .hero h1 {
+        font-size: clamp(2.25rem, 11vw, 3.3rem);
+      }
+
+      .hero p {
+        font-size: 1rem;
+      }
+
+      .hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+        max-width: 280px;
+      }
+
+      .section {
+        padding: 66px 0;
+      }
+
+      .section-heading {
+        margin-bottom: 30px;
+        text-align: left;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+        gap: 13px;
+      }
+
+      .card {
+        min-height: 0;
+        padding: 23px;
+      }
+
+      .about-panel {
+        padding: 24px;
+      }
+
+      .contact-section {
+        padding: 60px 0;
+      }
+
+      .contact-inner {
+        text-align: left;
+      }
+
+      .contact-actions {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header" id="topo">
+    <div class="container header-inner">
+      <a href="index2.html" title="AutoKitchen" class="brand-link">
+        <img src="img/logo.png" alt="AutoKitchen" class="logo-img">
+      </a>
+
+      <nav class="site-nav" aria-label="Navegação principal">
+        <a href="index2.html" aria-current="page">Home</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#funcionalidades">Funcionalidades</a>
+        <a href="apk.html">Baixar APK</a>
+        <a href="projeto.html#fisico">Projeto Físico</a>
+        <a href="#contato">Contato</a>
+        <a href="login.html" class="nav-action">Entrar / Cadastrar</a>
+        <a href="documentacao.pdf" download class="nav-primary">Documentação</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-copy">
+          <span class="eyebrow">Tecnologia e cuidado no dia a dia</span>
+          <h1>Mais segurança e autonomia <span>na cozinha.</span></h1>
+          <p>
+            O AutoKitchen é um projeto de automação desenvolvido para ajudar a tornar
+            a rotina na cozinha mais segura e prática para pessoas idosas, sem deixar
+            de lado a independência e o conforto.
+          </p>
+          <div class="hero-actions">
+            <a href="#sobre" class="button button-primary">Conheça o projeto</a>
+            <a href="#funcionalidades" class="button button-secondary">Ver funcionalidades</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sobre" class="about-section section">
+      <div class="container about-layout">
+        <div class="about-copy">
+          <span class="section-kicker">Sobre o projeto</span>
+          <h2>Tecnologia pensada para facilitar a rotina.</h2>
+          <p>
+            O AutoKitchen é um Trabalho de Conclusão de Curso da área de
+            Desenvolvimento de Sistemas. A proposta é aplicar recursos de automação
+            ao ambiente da cozinha, com atenção especial à segurança e à autonomia
+            de pessoas idosas.
+          </p>
+          <p>
+            Por meio de sensores, atuadores e um aplicativo, o projeto busca
+            identificar situações que merecem atenção e facilitar o acompanhamento
+            do ambiente. A ideia é que a tecnologia seja uma ajuda no cotidiano,
+            respeitando a independência de quem utiliza a cozinha.
+          </p>
+        </div>
+
+        <aside class="about-panel">
+          <h3>Por que o AutoKitchen?</h3>
+          <p>
+            A cozinha faz parte da rotina de qualquer casa, mas também exige cuidados.
+            O projeto explora maneiras de usar a tecnologia para apoiar essa rotina,
+            aproximando automação, praticidade e cuidado com as pessoas.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="funcionalidades" class="features-section section">
+      <div class="container">
+        <div class="section-heading">
+          <span class="section-kicker">O que estamos desenvolvendo</span>
+          <h2>Funcionalidades do AutoKitchen</h2>
+          <p>
+            Conheça os principais recursos previstos na proposta e trabalhados
+            durante o desenvolvimento do projeto.
+          </p>
+        </div>
+
+        <div class="cards">
+          <article class="card">
+            <h3>Controle da iluminação</h3>
+            <p>
+              O sistema permite controlar a iluminação pelo aplicativo, tornando
+              esse recurso mais acessível e simples de utilizar.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Monitoramento do ambiente</h3>
+            <p>
+              Sensores acompanham condições do ambiente, como temperatura e
+              presença de gás, para ajudar a identificar situações que precisam
+              de atenção.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Aplicativo de controle</h3>
+            <p>
+              O aplicativo reúne funções do projeto em uma interface direta,
+              facilitando o acesso aos controles e às informações disponíveis.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Acompanhamento e alertas</h3>
+            <p>
+              A proposta inclui avisos para que uma pessoa responsável possa
+              acompanhar informações importantes e agir quando necessário.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Apoio à autonomia</h3>
+            <p>
+              Os recursos foram pensados para apoiar as atividades do dia a dia
+              e contribuir para que a pessoa idosa utilize a cozinha com mais
+              tranquilidade.
+            </p>
+          </article>
+
+          <article class="card">
+            <h3>Protótipo físico</h3>
+            <p>
+              Uma maquete com componentes eletrônicos permite demonstrar e testar
+              parte das ideias de automação desenvolvidas no projeto.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="contato" class="contact-section">
+      <div class="container contact-inner">
+        <span class="section-kicker">Conheça mais</span>
+        <h2>Quer ver o projeto em detalhes?</h2>
+        <p>
+          Consulte a documentação ou conheça o protótipo físico para acompanhar
+          outras etapas do desenvolvimento do AutoKitchen.
+        </p>
+        <div class="contact-actions">
+          <a href="projeto.html#fisico" class="button button-primary">Ver projeto físico</a>
+          <a href="documentacao.pdf" class="button button-secondary" target="_blank" rel="noopener noreferrer">Consultar documentação</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+  <p>© 2026 - AutoKitchen | TCC de Desenvolvimento de Sistemas - ETEC Prof. Pedro Leme Brisolla Sobrinho</p>
+
+  <p style="margin-top: 10px; color: #df986b;">
+    Suporte:
+    <a href="mailto:autokitchenseuporte@gmail.com" style="color: #df986b; text-decoration: underline;">
+      autokitchenseuporte@gmail.com
+    </a>
+  </p>
+</footer>
+  <script src="script.js"></script>
+</body>
+</html>

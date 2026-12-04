@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Como baixar e instalar o APK AutoKitchen no Android</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e5e7eb;
+      --muted: #94a3b8;
+      --primary: #f97316;
+      --primary-hover: #ea580c;
+      --primary-soft: rgba(249, 115, 22, .12);
+      --accent: #38bdf8;
+      --line: #232733;
+      --surface: #16181f;
+      --background: #0a0a0a;
+      --warning: rgba(249, 115, 22, .08);
+      --warning-line: rgba(249, 115, 22, .4);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--background);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    a { color: var(--primary); }
+    a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+    .site-header {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-inner,
+    .apk-content,
+    .hero-inner {
+      width: min(1120px, calc(100% - 40px));
+      margin-inline: auto;
+    }
+
+    .header-inner {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-block: 12px;
+    }
+
+    .brand-link { display: inline-flex; align-items: center; flex-shrink: 0; }
+    .logo-img { display: block; width: auto; max-width: 190px; max-height: 54px; object-fit: contain; }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+
+    .site-nav a {
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .site-nav a:hover { color: var(--primary); }
+
+    .site-nav .nav-button {
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+    }
+
+    .apk-hero {
+      padding: 58px 0 48px;
+      background: var(--background);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .hero-inner { max-width: 820px; text-align: left; }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      line-height: 1.2;
+      letter-spacing: -.03em;
+    }
+
+    h1 span { color: var(--primary); }
+
+    .apk-hero-sub {
+      max-width: 680px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .apk-hero-meta {
+      display: flex;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .apk-content { max-width: 900px; padding-block: 44px 64px; }
+
+    .download-card,
+    .toc,
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: none;
+    }
+
+    .download-card {
+      padding: clamp(20px, 4vw, 30px);
+    }
+
+    .download-info h2 { margin-bottom: 8px; font-size: 1.35rem; }
+    .download-info p { max-width: 620px; margin-bottom: 18px; color: var(--muted); }
+
+    .download-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 17px;
+      border: 1px solid var(--primary);
+      border-radius: 7px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background-color .15s ease, border-color .15s ease;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: transparent; color: var(--muted); border-color: var(--line); }
+    .btn-secondary:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
+    .download-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 18px;
+      margin: 18px 0 0;
+      padding: 0;
+      color: var(--muted);
+      font-size: .86rem;
+      list-style: none;
+    }
+
+    .toc {
+      margin-top: 24px;
+      padding: 22px 0;
+      border-inline: 0;
+      border-block: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+    }
+    .toc h2 { margin-bottom: 10px; font-size: 1.05rem; }
+    .toc-list { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding-left: 20px; }
+    .toc-list a { color: var(--muted); text-underline-offset: 3px; }
+    .toc-list a:hover { color: var(--primary); }
+
+    .step { scroll-margin-top: 24px; margin-top: 0; padding: 24px 0; border-width: 0 0 1px; border-radius: 0; background: transparent; }
+
+    .step-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .step-header h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.4rem); line-height: 1.3; }
+    .step-number {
+      display: inline-block;
+      min-width: 30px;
+      color: var(--primary);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .step p { color: var(--muted); }
+    .step h3 { margin: 22px 0 8px; color: var(--ink); font-size: 1rem; }
+    .step strong { color: var(--ink); }
+    .step ol { padding-left: 23px; }
+    .step li { padding-left: 4px; margin-block: 6px; color: var(--muted); }
+    .step li::marker { color: var(--primary); font-weight: 700; }
+    .step figure { max-width: 760px; margin: 14px 0 8px; }
+    .step figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+    .step figcaption { margin-top: 7px; color: var(--muted); font-size: .85rem; }
+    code { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: #0f1117; color: var(--primary); font-family: Consolas, monospace; }
+
+    .step-note,
+    .step-warn {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 5px;
+      color: var(--muted);
+    }
+    .step-note { border-left: 3px solid var(--accent); background: rgba(56, 189, 248, .08); }
+    .step-note strong { color: var(--accent); }
+    .step-warn { border: 1px solid var(--warning-line); background: var(--warning); }
+    .step-warn strong { color: var(--primary); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 5px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { min-width: 130px; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #0f1117; color: var(--ink); font-size: .9rem; }
+    td { color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    tr:hover td { background: #1a1d26; }
+
+    .voltar-btn {
+      display: inline-block;
+      margin-top: 28px;
+      font-weight: 600;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .site-footer { padding: 22px 20px; border-top: 1px solid var(--line); background: var(--background); text-align: center; }
+    .site-footer p { margin: 0; color: #64748b; font-size: .85rem; }
+
+    @media (max-width: 760px) {
+      .header-inner { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .site-nav { justify-content: flex-start; gap: 8px 14px; }
+      .apk-hero { padding: 42px 0 34px; }
+    }
+
+    @media (max-width: 560px) {
+      .header-inner, .apk-content, .hero-inner { width: min(100% - 28px, 900px); }
+      .logo-img { max-height: 44px; }
+      .site-nav { gap: 8px 12px; }
+      .site-nav a { font-size: .82rem; }
+      .toc-list { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+
+    /* Identidade visual compartilhada com as demais páginas do AutoKitchen */
+    :root {
+      color-scheme: dark;
+      --ink: #e8e5e1;
+      --muted: #b0aaa3;
+      --primary: #c8753f;
+      --primary-hover: #d88b5d;
+      --primary-soft: rgba(200, 117, 63, .10);
+      --accent: #c58b67;
+      --line: #303538;
+      --surface: #191d20;
+      --background: #111315;
+      --warning: rgba(200, 117, 63, .08);
+      --warning-line: rgba(200, 117, 63, .38);
+    }
+
+    body { line-height: 1.75; }
+    .site-header { background: rgba(17, 19, 21, .96); }
+    .site-nav { gap: 8px 16px; }
+    .site-nav a { transition: color .18s ease, background-color .18s ease, border-color .18s ease; }
+    .site-nav a:hover { color: #e5a27a; }
+    .site-nav .nav-button { border-radius: 7px; }
+    .site-nav .nav-button:hover { border-color: #76513b; background: rgba(200,117,63,.08); }
+
+    .apk-hero {
+      background: linear-gradient(120deg, #1b2023 0%, #121517 68%, #171a1c 100%);
+    }
+    h1 { letter-spacing: -.04em; }
+    h1 span { color: #d58a5c; }
+    .download-card {
+      border-radius: 10px;
+      background: #191d20;
+    }
+    .download-info h2 { font-weight: 650; }
+    .btn-primary {
+      background: #c8753f;
+      border-color: #c8753f;
+      color: #171311;
+      border-radius: 7px;
+      box-shadow: none;
+    }
+    .btn-primary:hover {
+      background: #d88b5d;
+      border-color: #d88b5d;
+    }
+    .btn-secondary {
+      border-radius: 7px;
+      color: #d8d1c9;
+      border-color: #55504a;
+    }
+    .btn-secondary:hover {
+      background: rgba(200,117,63,.08);
+      color: #e5a27a;
+      border-color: #a86b47;
+    }
+    .toc { border-color: #303538; }
+    .toc-list a { text-underline-offset: 4px; }
+    .step { border-color: #303538; }
+    .step-number { color: #d99a72; }
+    .step h3 { font-weight: 650; }
+    .step-note {
+      border-left-color: #a86b47;
+      background: rgba(200,117,63,.07);
+    }
+    .step-note strong { color: #df986b; }
+    .step-warn {
+      border-color: rgba(200,117,63,.38);
+      background: rgba(200,117,63,.07);
+    }
+    .step-warn strong { color: #df986b; }
+    code {
+      border-color: #383d40;
+      background: #15191b;
+      color: #dfa17b;
+    }
+    .table-wrap { border-color: #343a3d; border-radius: 7px; }
+    th { background: #202528; }
+    tr:hover td { background: #1d2225; }
+    .voltar-btn { color: #d8d1c9; }
+    .voltar-btn:hover { color: #e5a27a; }
+    .site-footer { background: #0e1012; border-color: #292e31; }
+    .site-footer p { color: #85817b; }
+
+    @media (max-width: 760px) {
+      .header-inner { gap: 12px; }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="site-header" id="topo">
+    <div class="header-inner">
+      <a href="index2.html" class="brand-link" aria-label="AutoKitchen — página inicial">
+        <img src="img/logo.png" alt="AutoKitchen" class="logo-img">
+      </a>
+      <nav class="site-nav" aria-label="Navegação principal">
+        <a href="index2.html">Home</a>
+        <a href="index2.html#sobre">Sobre</a>
+        <a href="index2.html#funcionalidades">Funcionalidades</a>
+        <a href="apk.html" aria-current="page">Baixar APK</a>
+        <a href="projeto.html#fisico">Projeto Físico</a>
+        <a href="login.html" class="nav-button">Entrar</a>
+        <a href="documentacao.pdf" download class="nav-button">Documentação</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="apk-hero">
+    <div class="hero-inner">
+      <h1>Como baixar e instalar o APK do <span>AutoKitchen</span></h1>
+      <p class="apk-hero-sub">
+        Nesta página, você encontra o arquivo do aplicativo e o passo a passo para instalá-lo no seu celular Android.
+      </p>
+      <div class="apk-hero-meta">
+        <span>Compatível com Android 8.0 ou superior</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="apk-content">
+    <section class="download-card" aria-labelledby="download-title">
+      <div class="download-info">
+        <h2 id="download-title">Download do aplicativo</h2>
+        <p>Acesse a pasta de downloads do projeto no GitHub, localize o arquivo APK e salve-o no celular para começar a instalação.</p>
+        <div class="download-buttons">
+          <a href="https://github.com/DevKauansinho/Autokitchen/tree/main/app-tcc/android/app/build/outputs/apk/release" target="_blank" rel="noopener noreferrer" class="btn-primary">Abrir downloads no GitHub</a>
+          <a class="btn-secondary" href="#instrucoes">Como instalar </a>
+        </div>
+        <ul class="download-specs">
+          <li>Versão 1.0.0</li>
+          <li>Tamanho aproximado: 25 MB</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav id="instrucoes" class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Ir para uma etapa</h2>
+      <ol class="toc-list">
+        <li><a href="#etapa-1">Baixar o APK</a></li>
+        <li><a href="#etapa-2">Permitir a instalação</a></li>
+        <li><a href="#etapa-3">Instalar o aplicativo</a></li>
+        <li><a href="#etapa-4">Solucionar erros comuns</a></li>
+      </ol>
+    </nav>
+
+    <article id="etapa-1" class="step">
+      <div class="step-header"><span class="step-number">01</span><h2>Baixe o APK</h2></div>
+      <ol>
+        <li>Selecione <strong>Abrir downloads no GitHub</strong>. Você será direcionado à pasta de versões do aplicativo.</li>
+        <li>
+          Na lista de arquivos, procure por <code>app-release.apk</code> e abra-o.
+          <figure>
+            <img src="pass1.PNG" alt="Pasta release no GitHub com o arquivo app-release.apk destacado" width="1278" height="405" loading="lazy">
+            <figcaption>Selecione o arquivo APK dentro da pasta release.</figcaption>
+          </figure>
+        </li>
+        <li>
+          Na página do arquivo, use a opção de download indicada na imagem para salvar o APK.
+          <figure>
+            <img src="pass2.PNG" alt="Página do app-release.apk no GitHub com o ícone de download destacado" width="946" height="405" loading="lazy">
+            <figcaption>Toque no ícone de seta para baixo para baixar o APK.</figcaption>
+          </figure>
+        </li>
+        <li>Depois que o download terminar, abra a pasta <code>Downloads</code> do celular e localize o arquivo <code>app-release.apk</code>.</li>
+      </ol>
+      <div class="step-note"><strong>Dica:</strong> caso faça o download pelo computador, transfira o arquivo para o celular usando um cabo USB ou outro método de sua confiança.</div>
+    </article>
+
+    <article id="etapa-2" class="step">
+      <div class="step-header"><span class="step-number">02</span><h2>Permita a instalação de apps desconhecidos</h2></div>
+      <p>Por segurança, o Android pede autorização antes de instalar aplicativos baixados fora da loja oficial. Libere essa opção apenas para o navegador ou gerenciador de arquivos que você usará para abrir o APK.</p>
+      <h3>Caminho geral (Android 8.0+)</h3>
+      <ol>
+        <li>Abra <strong>Configurações</strong> no Android.</li>
+        <li>Acesse <strong>Aplicativos</strong> e procure <strong>Acesso especial a apps</strong> ou opção semelhante.</li>
+        <li>Toque em <strong>Instalar apps desconhecidos</strong>.</li>
+        <li>Selecione o aplicativo usado para abrir o APK e ative <strong>Permitir desta fonte</strong>.</li>
+      </ol>
+      <h3>Exemplos de caminhos por fabricante</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Marca</th><th scope="col">Caminho aproximado</th></tr></thead>
+          <tbody>
+            <tr><td>Samsung</td><td>Configurações / Aplicativos / menu / Acesso especial / Instalar apps desconhecidos</td></tr>
+            <tr><td>Xiaomi / MIUI</td><td>Configurações / Proteção de privacidade ou Apps / Permissões especiais</td></tr>
+            <tr><td>OnePlus</td><td>Configurações / Apps / Acesso especial a apps</td></tr>
+            <tr><td>Motorola</td><td>Configurações / Apps / Acesso especial a apps</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="step-warn"><strong>Atenção:</strong> habilite essa permissão somente para fontes em que você confia e desative-a depois, se não precisar mais dela.</div>
+    </article>
+
+    <article id="etapa-3" class="step">
+      <div class="step-header"><span class="step-number">03</span><h2>Instale o aplicativo</h2></div>
+      <ol>
+        <li>No celular, abra o aplicativo usado para gerenciar arquivos.</li>
+        <li>Entre na pasta <strong>Downloads</strong> ou no local em que salvou o arquivo.</li>
+        <li>Toque no arquivo <code>app-release.apk</code>.</li>
+        <li>Na tela de instalação, confira as informações e toque em <strong>Instalar</strong>.</li>
+        <li>Ao finalizar, selecione <strong>Abrir</strong> para iniciar o aplicativo.</li>
+      </ol>
+    </article>
+
+    <article id="etapa-4" class="step">
+      <div class="step-header"><span class="step-number">04</span><h2>Solucione erros comuns</h2></div>
+      <h3>“Aplicativo não instalado”</h3>
+      <p><strong>Causa:</strong> pode haver uma versão anterior assinada de forma diferente. <strong>Solução:</strong> confirme se há dados que deseja guardar e, se necessário, desinstale a versão antiga antes de tentar novamente.</p>
+      <h3>“Erro de análise do pacote”</h3>
+      <p><strong>Causa:</strong> download incompleto, arquivo corrompido ou incompatibilidade. <strong>Solução:</strong> apague o arquivo e baixe novamente de uma fonte confiável.</p>
+      <h3>“Armazenamento insuficiente”</h3>
+      <p><strong>Solução:</strong> libere espaço no celular e tente instalar novamente.</p>
+      <h3>“App incompatível com este dispositivo”</h3>
+      <p><strong>Causa:</strong> o Android pode ser anterior ao requisito mínimo. <strong>Solução:</strong> verifique se o aparelho usa Android 8.0 ou superior.</p>
+    </article>
+
+    <a href="index2.html" class="voltar-btn">Voltar para o site</a>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 - TCC AutoKitchen | ETEC Prof. Pedro Leme Brisolla Sobrinho</p>
+  </footer>
+</body>
+</html>
